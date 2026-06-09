@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shared Wishlist | Crave</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Custom config script -->
+  <script src="config.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Playfair Display"', 'Georgia', 'serif'],
+            body: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            cotton: '#EBE8DB',
+            surface: '#F8F6EE',
+            ink: '#1B1716',
+            muted: '#5C4F4A',
+            'muted-2': '#9B8F8A',
+            border: '#DDD8C8',
+            'border-strong': '#CCC5B1',
+            accent: '#810100',
+            'accent-hi': '#9E1A19',
+            'accent-lo': '#5C0100',
+            'accent-soft': '#F5E2E2',
+            success: '#2D6A4F',
+            'success-soft': '#E2F0E8',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Paper background gradient + SVG noise pattern simulation */
+    .paper-bg {
+      background-color: #EBE8DB;
+      background-image:
+        radial-gradient(120% 90% at 100% -10%, #F3F0E6 0%, transparent 55%),
+        radial-gradient(110% 80% at -8% 110%, #E4E0D0 0%, transparent 48%),
+        radial-gradient(90% 70% at 50% 45%, #F8F6F0 0%, transparent 72%);
+      position: relative;
+    }
+    .paper-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .paper-content {
+      position: relative;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body class="paper-bg min-h-screen text-ink font-body selection:bg-accent-soft selection:text-ink">
+  <div class="paper-content max-w-5xl mx-auto px-6 py-12">
+    
+    <!-- ── Header ─────────────────────── -->
+    <header class="flex flex-col md:flex-row md:items-end justify-between border-b border-border pb-8 mb-12">
+      <div>
+        <div class="flex items-baseline gap-2.5 mb-2">
+          <span class="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Crave</span>
+          <span class="h-1.5 w-1.5 rounded-full bg-border-strong"></span>
+          <span class="font-mono text-[11px] text-muted-2 uppercase tracking-[0.1em]">Shared Wishlist</span>
+        </div>
+        <h1 id="list-name" class="font-display font-bold text-4xl md:text-5xl leading-tight text-ink">
+          Loading Wishlist...
+        </h1>
+      </div>
+      <div id="list-stats" class="mt-4 md:mt-0 font-mono text-[12px] text-muted-2 hidden">
+        <span id="items-count">0 items</span> · <span id="total-value">$0.00</span>
+      </div>
+    </header>
+
+    <!-- ── Main Grid ──────────────────── -->
+    <main>
+      <!-- Error & Warning States -->
+      <div id="status-card" class="bg-surface border border-border p-6 rounded-2xl shadow-sm text-center mb-8 max-w-md mx-auto hidden">
+        <p id="status-message" class="text-sm font-medium text-muted">Configuring connections...</p>
+      </div>
+
+      <!-- Item Grid -->
+      <div id="items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Cards injected by JS -->
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Constants
+    const CURRENCY_FORMATTERS = {};
+
+    function formatPrice(amount, currency = 'USD') {
+      const key = currency.toUpperCase();
+      if (!CURRENCY_FORMATTERS[key]) {
+        try {
+          CURRENCY_FORMATTERS[key] = new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: key,
+          });
+        } catch {
+          CURRENCY_FORMATTERS[key] = new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: 'USD',
+          });
+        }
+      }
+      return CURRENCY_FORMATTERS[key].format(amount);
+    }
+
+    function getFaviconUrl(productUrl) {
+      try {
+        const url = new URL(productUrl);
+        return `https://www.google.com/s2/favicons?sz=32&domain=${url.hostname}`;
+      } catch {
+        return '';
+      }
+    }
+
+    // Main App Logic
+    async function init() {
+      const statusCard = document.getElementById('status-card');
+      const statusMsg = document.getElementById('status-message');
+      const listNameEl = document.getElementById('list-name');
+
+      // 1. Resolve Supabase config
+      const config = window.CRAVE_CONFIG || {};
+      const supabaseUrl = config.SUPABASE_URL;
+      const supabaseAnonKey = config.SUPABASE_ANON_KEY;
+
+      if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes('your-project')) {
+        statusCard.classList.remove('hidden');
+        statusMsg.innerHTML = `
+          <div class="text-accent font-semibold mb-2">Supabase Credentials Missing</div>
+          <p class="text-xs text-muted-2">Please configure <strong>docs/list/config.js</strong> with your Supabase URL and Anon Key to enable shared lists.</p>
+        `;
+        listNameEl.textContent = 'Crave Wishlist';
+        return;
+      }
+
+      // Initialize Supabase Client
+      const supabase = supabasejs.createClient(supabaseUrl, supabaseAnonKey);
+
+      // 2. Read shareToken from URL query
+      const urlParams = new URLSearchParams(window.location.search);
+      const shareToken = urlParams.get('token') || window.location.hash.replace('#', '');
+
+      if (!shareToken) {
+        statusCard.classList.remove('hidden');
+        statusMsg.innerHTML = `
+          <div class="font-semibold mb-1 text-ink">No Wishlist Specified</div>
+          <p class="text-xs text-muted-2">Use a shared link containing a token, for example:<br><code>?token=XYZ</code></p>
+        `;
+        listNameEl.textContent = 'Crave Wishlist';
+        return;
+      }
+
+      // 3. Fetch List Snapshot & Claims
+      statusCard.classList.remove('hidden');
+      statusMsg.textContent = 'Fetching shared wishlist...';
+
+      try {
+        // Fetch list snapshot
+        const { data: listData, error: listError } = await supabase
+          .from('shared_lists')
+          .select('list_data')
+          .eq('share_token', shareToken)
+          .maybeSingle();
+
+        if (listError || !listData) {
+          statusMsg.textContent = 'Wishlist not found. Please verify the link.';
+          return;
+        }
+
+        const wishlist = listData.list_data;
+        const items = wishlist.items || [];
+
+        // Fetch claims
+        const { data: claimsData, error: claimsError } = await supabase
+          .from('claims')
+          .select('item_id')
+          .eq('share_token', shareToken);
+
+        const claimedItemIds = new Set((claimsData || []).map(c => c.item_id));
+
+        // Hide status card, render content
+        statusCard.classList.add('hidden');
+        listNameEl.textContent = wishlist.name || 'Shared Wishlist';
+
+        // Render Stats
+        const totalVal = items.reduce((sum, item) => sum + (item.price || 0), 0);
+        document.getElementById('items-count').textContent = `${items.length} item${items.length !== 1 ? 's' : ''}`;
+        if (totalVal > 0) {
+          document.getElementById('total-value').textContent = formatPrice(totalVal, items[0]?.currency);
+        }
+        document.getElementById('list-stats').classList.remove('hidden');
+
+        // Render Grid
+        renderGrid(items, claimedItemIds, shareToken, supabase);
+
+      } catch (err) {
+        console.error('Error initialization shared list:', err);
+        statusMsg.textContent = 'An unexpected error occurred while loading.';
+      }
+    }
+
+    function renderGrid(items, claimedItemIds, shareToken, supabase) {
+      const grid = document.getElementById('items-grid');
+      grid.innerHTML = '';
+
+      if (items.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-20 text-muted-2">
+            This wishlist is currently empty.
+          </div>
+        `;
+        return;
+      }
+
+      items.forEach(item => {
+        const isClaimed = claimedItemIds.has(item.id);
+        const card = document.createElement('div');
+        card.className = `group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm hover:border-border-strong hover:shadow-md transition duration-300 ${isClaimed ? 'opacity-60' : ''}`;
+        card.dataset.itemId = item.id;
+
+        const imgPlaceholder = `<div class="flex h-full w-full items-center justify-center bg-cotton text-muted-2 text-4xl">🎁</div>`;
+        const itemImg = item.imageUrl 
+          ? `<img src="${item.imageUrl}" alt="${item.name}" onerror="this.outerHTML='${imgPlaceholder}'" class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${isClaimed ? 'grayscale' : ''}">`
+          : imgPlaceholder;
+
+        const priceBadge = item.price !== null 
+          ? `<span class="absolute bottom-3 left-3 rounded-full bg-ink/75 px-3 py-1 font-mono text-xs font-bold text-white backdrop-blur-sm">${formatPrice(item.price, item.currency)}</span>`
+          : '';
+
+        const favicon = getFaviconUrl(item.productUrl);
+        const faviconImg = favicon ? `<img src="${favicon}" class="h-4 w-4 rounded-sm" alt="" />` : '';
+
+        card.innerHTML = `
+          <div class="relative aspect-square overflow-hidden bg-cotton border-b border-border">
+            ${itemImg}
+            ${priceBadge}
+            <span id="claim-badge-${item.id}" class="absolute top-3 right-3 rounded-full bg-accent text-white px-2.5 py-0.5 text-[11px] font-bold tracking-wide shadow-sm transition-opacity duration-200 ${isClaimed ? 'opacity-100' : 'opacity-0'}">
+              ✓ CLAIMED
+            </span>
+          </div>
+          
+          <div class="flex-1 flex flex-col p-4">
+            <h3 class="line-clamp-2 text-[14px] font-semibold leading-snug text-ink mb-2 flex-1 hover:text-accent transition">
+              <a href="${item.productUrl}" target="_blank">${item.name}</a>
+            </h3>
+
+            <div class="flex items-center gap-1.5 mb-4">
+              ${faviconImg}
+              <span class="truncate font-mono text-[10.5px] text-muted-2">${item.retailer}</span>
+            </div>
+
+            <div class="flex gap-2">
+              <a href="${item.productUrl}" target="_blank" class="flex-1 inline-flex items-center justify-center rounded-full bg-ink py-2 text-xs font-semibold text-cotton hover:bg-accent transition duration-200">
+                Buy now
+              </a>
+              <button id="claim-btn-${item.id}" class="flex-1 inline-flex items-center justify-center rounded-full border border-border-strong py-2 text-xs font-semibold text-ink hover:bg-accent-soft hover:border-accent transition duration-200">
+                ${isClaimed ? 'Unclaim item' : 'Claim gift'}
+              </button>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+
+        // Bind claim button action
+        const claimBtn = card.querySelector(`#claim-btn-${item.id}`);
+        const claimBadge = card.querySelector(`#claim-badge-${item.id}`);
+
+        claimBtn.addEventListener('click', async () => {
+          const currentlyClaimed = card.classList.contains('opacity-60');
+          claimBtn.disabled = true;
+
+          if (currentlyClaimed) {
+            // Unclaim
+            try {
+              const { error } = await supabase
+                .from('claims')
+                .delete()
+                .eq('share_token', shareToken)
+                .eq('item_id', item.id);
+
+              if (!error) {
+                card.classList.remove('opacity-60');
+                claimBtn.textContent = 'Claim gift';
+                claimBadge.classList.add('opacity-0');
+                claimBadge.classList.remove('opacity-100');
+              } else {
+                alert('Could not update claim status.');
+              }
+            } catch (err) {
+              console.error(err);
+            }
+          } else {
+            // Claim
+            try {
+              const { error } = await supabase
+                .from('claims')
+                .insert({
+                  share_token: shareToken,
+                  item_id: item.id,
+                  claimed_at: new Date().toISOString()
+                });
+
+              if (!error) {
+                card.classList.add('opacity-60');
+                claimBtn.textContent = 'Unclaim item';
+                claimBadge.classList.add('opacity-100');
+                claimBadge.classList.remove('opacity-0');
+              } else {
+                alert('This item may have already been claimed by someone else.');
+              }
+            } catch (err) {
+              console.error(err);
+            }
+          }
+          claimBtn.disabled = false;
+        });
+      });
+    }
+
+    // Run on load
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

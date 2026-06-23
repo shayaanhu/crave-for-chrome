@@ -6,7 +6,7 @@
  *  extracted product data from the current page.
  * ────────────────────────────────────────────── */
 
-import { extractProductCandidate } from '@/src/shared/extractor';
+import { extractProductCandidate, extractProduct } from '@/src/shared/extractor';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -30,8 +30,17 @@ export default defineContentScript({
               reason: err instanceof Error ? err.message : 'EXTRACTION_FAILED',
             });
           }
+        } else if (msg.type === 'EXTRACT_PRODUCT_FORCE') {
+          try {
+            const product = extractProduct(document, window.location.href);
+            sendResponse({ success: true, data: product });
+          } catch (err) {
+            sendResponse({
+              success: false,
+              reason: err instanceof Error ? err.message : 'EXTRACTION_FAILED',
+            });
+          }
         }
-        // Return true to indicate async response
         return true;
       }
     );

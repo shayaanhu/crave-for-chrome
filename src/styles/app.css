@@ -1,10 +1,11 @@
-@import "@fontsource-variable/playfair-display";
-@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/inter";
 @import "@fontsource/jetbrains-mono/400.css";
 @import "tailwindcss";
 
 @theme {
-  /* ── Crave luxury palette: Cotton / Cherry / Maroon / Noir ── */
+  /* ── Cotton & Cherry palette ── exact hex codes ── */
+  /* Cotton #EDEBDE · Cherry Red #810100 · Maroon #630102 · Noir #1B1716 */
   --color-bg:             #EBE8DB;
   --color-surface:        #F8F6EE;
   --color-ink:            #1B1716;
@@ -17,10 +18,10 @@
   --color-control-hover:  #DBD6C7;
   --color-chip:           #EDEADF;
 
-  /* Accent — cherry red. Fills: bg-accent (cotton text). Text: text-accent-text */
+  /* Accent — Cherry Red #810100, hover Maroon #630102 */
   --color-accent:       #810100;
   --color-accent-hi:    #9E1A19;
-  --color-accent-lo:    #5C0100;
+  --color-accent-lo:    #630102;
   --color-accent-text:  #6D0100;
   --color-accent-soft:  #F5E2E2;
 
@@ -38,8 +39,8 @@
   --color-price-rise:     #C0392B;
   --color-price-rise-soft:#FBEAE7;
 
-  --font-display:  "Playfair Display Variable", Georgia, serif;
-  --font-body:     "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-display:  "Fraunces Variable", Georgia, serif;
+  --font-body:     "Inter Variable", system-ui, sans-serif;
   --font-mono:     "JetBrains Mono", ui-monospace, monospace;
 
   --radius-card:  14px;
@@ -47,18 +48,31 @@
   --radius-field: 999px;
   --radius-chip:  999px;
 
-  /* Physical, tight shadows — warm tint matching noir */
+  /* Warm-tinted shadows — noir rgba base */
   --shadow-xs:   0 1px 2px rgba(27, 23, 22, 0.07);
-  --shadow-sm:   0 1px 2px rgba(27, 23, 22, 0.07), 0 1px 4px -1px rgba(27, 23, 22, 0.06);
-  --shadow-md:   0 2px 4px rgba(27, 23, 22, 0.09), 0 4px 16px -4px rgba(27, 23, 22, 0.14);
-  --shadow-pop:  0 8px 32px -8px rgba(27, 23, 22, 0.28);
+  --shadow-sm:   0 1px 3px rgba(27, 23, 22, 0.07), 0 1px 6px -1px rgba(27, 23, 22, 0.05);
+  --shadow-md:   0 2px 6px rgba(27, 23, 22, 0.09), 0 6px 20px -4px rgba(27, 23, 22, 0.12);
+  --shadow-pop:  0 8px 32px -8px rgba(27, 23, 22, 0.24), 0 0 0 1px rgba(27,23,22,0.04);
 
-  /* Tactile button depth — gradient + inset highlight + drop */
-  --shadow-raised:        0 1px 1px rgba(27, 23, 22, 0.07), 0 2px 5px -1px rgba(27, 23, 22, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  --shadow-raised-hover:  0 2px 4px rgba(27, 23, 22, 0.09), 0 9px 20px -6px rgba(27, 23, 22, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --shadow-primary:       0 1px 1px rgba(27, 0, 0, 0.50), 0 6px 14px -4px rgba(129, 1, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  --shadow-primary-hover: 0 2px 3px rgba(27, 0, 0, 0.50), 0 13px 26px -6px rgba(129, 1, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  --shadow-press:         inset 0 2px 5px rgba(27, 0, 0, 0.40);
+  --shadow-raised:        0 1px 3px rgba(27,23,22,0.08);
+  --shadow-raised-hover:  0 2px 8px rgba(27,23,22,0.12);
+  --shadow-primary:       0 2px 0 #630102, 0 4px 14px -2px rgba(129,1,0,0.45);
+  --shadow-primary-hover: 0 2px 0 #630102, 0 8px 20px -4px rgba(129,1,0,0.55);
+  --shadow-press:         inset 0 2px 4px rgba(27, 23, 22, 0.14);
+
+  /* Occasion colors — all warm/vintage, all work on cotton */
+  --occasion-general:          #810100;
+  --occasion-general-soft:     rgba(129, 1, 0, 0.08);
+  --occasion-birthday:         #8B2252;
+  --occasion-birthday-soft:    rgba(139, 34, 82, 0.08);
+  --occasion-christmas:        #1C5C38;
+  --occasion-christmas-soft:   rgba(28, 92, 56, 0.08);
+  --occasion-wedding:          #6B3A52;
+  --occasion-wedding-soft:     rgba(107, 58, 82, 0.08);
+  --occasion-anniversary:      #7A4A10;
+  --occasion-anniversary-soft: rgba(122, 74, 16, 0.08);
+  --occasion-anniversary: #C4820A;
+  --occasion-anniversary-soft:rgba(196, 130, 10, 0.10);
 
   --ease-std:     cubic-bezier(0.2, 0, 0, 1);
   --ease-spring:  cubic-bezier(0.22, 1, 0.36, 1);
@@ -114,31 +128,19 @@ html,
   overflow: hidden;
 }
 
-/* ── Paper texture background ──────────────────────────────── */
+/* ── Background — flat, calm, paper-clean ──────────────────── */
 .paper-bg {
   background-color: var(--color-bg);
-  background-image:
-    radial-gradient(120% 90% at 100% -10%, #F3F0E6 0%, transparent 55%),
-    radial-gradient(110% 80% at -8% 110%, #E4E0D0 0%, transparent 48%),
-    radial-gradient(90% 70% at 50% 45%, #F8F6F0 0%, transparent 72%);
 }
-.paper-bg::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.5;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
-}
-.paper-bg > * { position: relative; z-index: 1; }
 
 /* ── Typography ────────────────────────────────────────────── */
-.font-display       { font-family: var(--font-display); font-optical-sizing: auto; }
-.wordmark           { font-family: var(--font-display); font-optical-sizing: auto; font-variation-settings: "opsz" 44, "wght" 700; letter-spacing: 0; }
-.display-hero       { font-variation-settings: "opsz" 72; letter-spacing: 0; }
-.display-title      { font-variation-settings: "opsz" 32; letter-spacing: 0; }
-.display-emphasis   { font-variation-settings: "opsz" 40, "wght" 560; letter-spacing: 0; }
+/* Wordmark: italic Fraunces — brand identity only */
+.font-display       { font-family: var(--font-display); }
+.wordmark           { font-family: var(--font-display); font-style: italic; font-variation-settings: "wght" 700, "opsz" 72, "SOFT" 30; letter-spacing: -0.02em; }
+/* Headings: Inter tight — clean, modern */
+.display-hero       { font-family: var(--font-body); font-weight: 800; letter-spacing: -0.035em; }
+.display-title      { font-family: var(--font-body); font-weight: 700; letter-spacing: -0.025em; }
+.display-emphasis   { font-family: var(--font-body); font-weight: 700; letter-spacing: -0.025em; }
 
 button, input { font: inherit; }
 
@@ -164,15 +166,12 @@ label:focus-within {
 }
 
 /* ── Scrollbar ─────────────────────────────────────────────── */
-::-webkit-scrollbar        { width: 11px; height: 11px; }
+::-webkit-scrollbar        { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track  { background: transparent; }
 ::-webkit-scrollbar-thumb  {
   background: var(--color-border-strong);
   border-radius: 99px;
-  border: 3px solid transparent;
-  background-clip: padding-box;
-  transition: background-color var(--dur-fast) var(--ease-std);
 }
-::-webkit-scrollbar-thumb:hover   { background: var(--color-muted-2); background-clip: padding-box; }
-::-webkit-scrollbar-thumb:active  { background: var(--color-muted);   background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover  { background: var(--color-muted-2); }
+::-webkit-scrollbar-thumb:active { background: var(--color-muted); }
 * { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }

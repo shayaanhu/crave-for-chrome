@@ -1,5 +1,5 @@
 import {
-  Gift, Heart, Loader2, Package, Pencil, Plus, Search, Settings, ShoppingBag,
+  ChevronDown, Gift, Heart, Loader2, Menu, Package, Pencil, Plus, Search, ShoppingBag,
   Sparkles, TreePine, X, Check, Share2,
 } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
@@ -44,6 +44,18 @@ const OCCASION_ICON_MAP: Record<string, React.ReactNode> = {
   anniversary: <Sparkles size={14} />,
 };
 
+/* ── Occasion colors ───────────────────────────────────────── */
+const OCCASION_COLOR: Record<string, { color: string; soft: string }> = {
+  general:     { color: "var(--occasion-general)",     soft: "var(--occasion-general-soft)" },
+  birthday:    { color: "var(--occasion-birthday)",    soft: "var(--occasion-birthday-soft)" },
+  christmas:   { color: "var(--occasion-christmas)",   soft: "var(--occasion-christmas-soft)" },
+  wedding:     { color: "var(--occasion-wedding)",     soft: "var(--occasion-wedding-soft)" },
+  anniversary: { color: "var(--occasion-anniversary)", soft: "var(--occasion-anniversary-soft)" },
+};
+function occasionColor(occasion: string) {
+  return OCCASION_COLOR[occasion] ?? OCCASION_COLOR.general;
+}
+
 /* ── Main ──────────────────────────────────────────────────── */
 export default function PopupApp() {
   const reduceMotion = useReducedMotion();
@@ -54,6 +66,7 @@ export default function PopupApp() {
   const [sortBy, setSortBy] = useState<SortBy>("date");
   const [query, setQuery] = useState("");
   const [showNewList, setShowNewList] = useState(false);
+  const [showSidebar, setShowSidebar] = useState(false);
   const [newListName, setNewListName] = useState("");
   const [newListOccasion, setNewListOccasion] = useState<string>("general");
   const [saveProduct, setSaveProduct] = useState<ExtractedProduct | null>(null);
@@ -321,191 +334,92 @@ export default function PopupApp() {
   }
 
   return (
-    <TooltipProvider delayDuration={400}>
+    <TooltipProvider delayDuration={0}>
       <main className="paper-bg relative flex h-[580px] w-[400px] flex-col overflow-hidden text-ink">
 
         {/* ── Header ─────────────────────── */}
-        <header className="flex items-center justify-between px-5 pb-4 pt-5">
-          <div>
-            <h1 className="wordmark text-[30px] leading-none text-ink">Crave</h1>
+        <header className="flex items-center justify-between px-4 pb-3 pt-4">
+          <div className="flex items-center gap-2.5">
+            <IconButton label="Lists" onClick={() => setShowSidebar(true)}>
+              <Menu size={16} />
+            </IconButton>
+            <h1 className="wordmark text-[26px] leading-none text-accent">Crave</h1>
           </div>
           <div className="flex items-center gap-2">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <motion.button
-                  type="button"
-                  aria-label="Settings"
-                  onClick={() => browser.runtime.openOptionsPage?.()}
-                  whileHover={{ y: -2, rotate: 35 }}
-                  whileTap={{ scale: 0.9, y: 0 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 22 }}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-[image:linear-gradient(180deg,#FFFFFF_0%,var(--color-surface-subtle)_100%)] text-muted shadow-[var(--shadow-raised)] transition-[box-shadow,color] duration-[var(--dur-fast)] hover:text-ink hover:shadow-[var(--shadow-raised-hover)]"
-                >
-                  <Settings size={15} />
-                </motion.button>
-              </TooltipTrigger>
-              <TooltipContent>Settings</TooltipContent>
-            </Tooltip>
-
             {activeList && activeList.items.length > 0 && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <motion.button
-                    type="button"
-                    aria-label="Share wishlist"
-                    onClick={handleShareList}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.9, y: 0 }}
-                    transition={{ type: "spring", stiffness: 420, damping: 22 }}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-[image:linear-gradient(180deg,#FFFFFF_0%,var(--color-surface-subtle)_100%)] text-muted shadow-[var(--shadow-raised)] transition-[box-shadow,color] duration-[var(--dur-fast)] hover:text-ink hover:shadow-[var(--shadow-raised-hover)]"
-                  >
-                    <Share2 size={15} />
-                  </motion.button>
-                </TooltipTrigger>
-                <TooltipContent>Share list</TooltipContent>
-              </Tooltip>
+              <IconButton label="Share list" onClick={handleShareList}>
+                <Share2 size={15} />
+              </IconButton>
             )}
-
             {saveProduct && (
-              <motion.div
-                whileHover={{ scale: 1.035 }}
-                whileTap={{ scale: 0.95 }}
-                transition={{ type: "spring", stiffness: 480, damping: 26 }}
+              <Button
+                variant="primary"
+                size="sm"
+                className="ml-0.5 gap-1.5"
+                onClick={() => {
+                  if (saveProduct && selectedSaveList) void handleSave(saveProduct, selectedSaveList);
+                }}
               >
-                <Button
-                  variant="primary"
-                  size="md"
-                  className="gap-1.5"
-                  onClick={() => {
-                    if (saveProduct && selectedSaveList) {
-                      void handleSave(saveProduct, selectedSaveList);
-                    }
-                  }}
-                >
-                  <ShoppingBag size={14} />
-                  Save item
-                </Button>
-              </motion.div>
+                <ShoppingBag size={14} />
+                Save
+              </Button>
             )}
           </div>
         </header>
 
-        {/* ── Tab bar (occasion pills) ───── */}
-        <div className="space-y-2.5 px-5 pb-3 pt-1">
-          <div className="max-w-full overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex w-max min-w-full items-center gap-1 rounded-full border border-border/70 bg-surface-muted p-1 shadow-[inset_0_1px_3px_rgba(27,23,22,0.14),inset_0_-1px_0_rgba(255,255,255,0.4)]">
-            <LayoutGroup>
-              {lists.map((list) => {
-                const isActive = activeListId === list.id;
-                const icon = OCCASION_ICON_MAP[list.occasion] ?? <Package size={14} />;
-                return (
-                  <button
-                    key={list.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveListId(list.id)}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setListSettingsId(list.id);
-                      setListSettingsName(list.name);
-                    }}
-                    className={cn(
-                      "relative flex min-w-[74px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 font-body text-[13px] font-semibold leading-none outline-none transition-[color,transform] duration-[var(--dur-fast)] ease-[var(--ease-std)] active:scale-[0.94]",
-                      isActive ? "text-ink" : "text-muted hover:text-ink",
-                    )}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="crave-tab-indicator"
-                        className="absolute inset-0 rounded-full bg-[image:linear-gradient(180deg,#FFFFFF_0%,var(--color-surface-subtle)_100%)] shadow-[0_1px_2px_rgba(27,23,22,0.13),0_3px_8px_-2px_rgba(27,23,22,0.17),inset_0_1px_0_rgba(255,255,255,0.9)]"
-                        transition={{ type: "spring", stiffness: 520, damping: 40 }}
-                      />
-                    )}
-                    <span className="relative z-10 flex min-w-0 items-center gap-1.5">
-                      {icon}
-                      <span className="max-w-[92px] truncate">{list.name}</span>
-                      {list.items.length > 0 && (
-                        <span className={cn(
-                          "inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-full px-1 font-mono text-[10px] font-semibold leading-none transition-colors duration-[var(--dur-fast)]",
-                          isActive ? "bg-accent/15 text-accent-text" : "bg-ink/[0.07] text-muted-2",
-                        )}>
-                          {list.items.length}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </LayoutGroup>
-            <Tooltip>
-              <TooltipTrigger asChild>
+        {/* ── List heading + meta ────────── */}
+        {!showNewList && (
+          <div className="relative z-10 px-5 pb-2.5 pt-1">
+            <div className="flex items-end justify-between gap-3">
+              <h2
+                className="display-emphasis min-w-0 truncate font-display text-[27px] leading-tight"
+                style={{ color: activeList ? occasionColor(activeList.occasion).color : "var(--color-ink)" }}
+              >
+                {activeList?.name ?? "Crave"}
+              </h2>
+              {activeItems.length > 0 && (
+                <SortPill value={sortBy} onChange={setSortBy} />
+              )}
+            </div>
+            {activeItems.length > 0 && (
+              <p className="mt-1.5 font-mono text-[10.5px] uppercase tracking-[0.13em]" style={{ color: "#8B7B70" }}>
+                {filteredItems.length} item{filteredItems.length !== 1 ? "s" : ""}
+                {totalValue > 0 && <> · {formatPrice(totalValue, activeItems[0]?.currency || "USD")}</>}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* ── Search ─────────────────────── */}
+        {!showNewList && (
+          <div className="px-5 pb-3">
+            <label className="flex h-10 items-center gap-2.5 rounded-full border border-border bg-surface px-4 transition-colors duration-[var(--dur-fast)] focus-within:border-accent/40">
+              <Search size={15} className="shrink-0 text-muted-2" />
+              <input
+                ref={searchRef}
+                type="text"
+                placeholder="Search items, retailers..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-muted-2"
+                style={{ fontFamily: "var(--font-body)" }}
+              />
+              {query && (
                 <motion.button
                   type="button"
-                  aria-label="New list"
-                  onClick={() => setShowNewList(true)}
-                  whileHover={{ scale: 1.15 }}
-                  whileTap={{ scale: 0.88 }}
-                  transition={{ type: "spring", stiffness: 500, damping: 22 }}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-2 transition-colors hover:bg-surface-subtle hover:text-ink"
+                  onClick={() => setQuery("")}
+                  whileTap={{ scale: 0.8 }}
+                  className="text-muted-2 hover:text-ink"
                 >
-                  <Plus size={15} />
+                  <X size={14} />
                 </motion.button>
-              </TooltipTrigger>
-              <TooltipContent>New list</TooltipContent>
-            </Tooltip>
-          </div>
-          </div>
-
-          {/* ── Search ────────────────────── */}
-          <label className="flex h-10 items-center gap-2.5 rounded-full border border-border bg-surface px-4 shadow-[var(--shadow-sm)] transition-[border-color,box-shadow] duration-[var(--dur-fast)] focus-within:border-accent/40 focus-within:shadow-[var(--shadow-md)]">
-            <Search size={15} className="shrink-0 text-muted-2" />
-            <input
-              ref={searchRef}
-              type="text"
-              placeholder="Search items, retailers..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-muted-2"
-              style={{ fontFamily: "var(--font-body)" }}
-            />
-            {query && (
-              <motion.button
-                type="button"
-                onClick={() => setQuery("")}
-                whileTap={{ scale: 0.8 }}
-                className="text-muted-2 hover:text-ink"
-              >
-                <X size={14} />
-              </motion.button>
-            )}
-          </label>
-        </div>
-
-        {/* ── Sort bar ────────────────────── */}
-        {activeItems.length > 0 && !showNewList && (
-          <div className="flex items-center justify-between px-5 pb-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-2">
-              {filteredItems.length} item{filteredItems.length !== 1 ? "s" : ""}
-              {totalValue > 0 && (
-                <> - {formatPrice(totalValue, activeItems[0]?.currency || "USD")}</>
               )}
-            </span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortBy)}
-              className="rounded-full border border-border bg-surface-subtle px-2.5 py-1 font-mono text-[10px] text-muted-2 outline-none"
-            >
-              <option value="date">Newest</option>
-              <option value="price-asc">Price low</option>
-              <option value="price-desc">Price high</option>
-              <option value="retailer">Retailer</option>
-            </select>
+            </label>
           </div>
         )}
 
         {/* ── Content ─────────────────────── */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-0.5">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={`${activeListId}-${query.trim() ? "q" : "all"}`}
@@ -527,19 +441,19 @@ export default function PopupApp() {
                 />
               ) : sortedItems.length > 0 ? (
                 <LayoutGroup>
-                  <motion.div className="grid grid-cols-2 gap-2.5">
+                  <motion.div className="flex flex-col gap-2">
                     <AnimatePresence initial={false}>
                       {sortedItems.map((item, i) => (
                         <motion.div
                           key={item.id}
                           layout
-                          initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.95 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.82, x: 24, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
+                          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0, marginTop: -8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
                           transition={{
                             layout: { duration: 0.16, ease: [0.2, 0, 0, 1] },
-                            duration: 0.22,
-                            delay: reduceMotion ? 0 : Math.min(i * 0.04, 0.16),
+                            duration: 0.2,
+                            delay: reduceMotion ? 0 : Math.min(i * 0.03, 0.12),
                             ease: [0.22, 1, 0.36, 1],
                           }}
                         >
@@ -565,6 +479,18 @@ export default function PopupApp() {
             </motion.div>
           </AnimatePresence>
         </div>
+
+        {/* ── Sidebar (list switcher) ────── */}
+        <ListSidebar
+          open={showSidebar}
+          lists={lists}
+          activeListId={activeListId}
+          reduceMotion={Boolean(reduceMotion)}
+          onClose={() => setShowSidebar(false)}
+          onSelect={(id) => { setActiveListId(id); setShowSidebar(false); }}
+          onNewList={() => { setShowSidebar(false); setShowNewList(true); }}
+          onListSettings={(list) => { setListSettingsId(list.id); setListSettingsName(list.name); }}
+        />
 
         {/* ── Save product bar (bottom) ──── */}
         <AnimatePresence>
@@ -624,7 +550,7 @@ export default function PopupApp() {
                 animate={{ opacity: 0.4 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setEditingItem(null)}
-                className="absolute inset-0 z-40 bg-noir"
+                className="absolute inset-0 z-40 bg-ink"
               />
               <motion.div
                 initial={{ y: 280, opacity: 0 }}
@@ -704,7 +630,7 @@ export default function PopupApp() {
                 animate={{ opacity: 0.4 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setListSettingsId(null)}
-                className="absolute inset-0 z-40 bg-noir"
+                className="absolute inset-0 z-40 bg-ink"
               />
               <motion.div
                 initial={{ y: 220, opacity: 0 }}
@@ -762,6 +688,189 @@ export default function PopupApp() {
         <Toaster />
       </main>
     </TooltipProvider>
+  );
+}
+
+/* ── Sort pill (custom, replaces <select>) ─────────────────── */
+const SORT_LABELS: Record<SortBy, string> = {
+  date: "Newest",
+  "price-asc": "Price ↑",
+  "price-desc": "Price ↓",
+  retailer: "Retailer",
+};
+
+function SortPill({ value, onChange }: { value: SortBy; onChange: (v: SortBy) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-[12px] font-medium text-muted transition-colors duration-[var(--dur-fast)] hover:border-border-strong hover:text-ink"
+      >
+        {SORT_LABELS[value]}
+        <ChevronDown size={11} className={cn("transition-transform duration-[var(--dur-fast)]", open && "rotate-180")} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+            <motion.div
+              initial={{ opacity: 0, y: -6, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.96 }}
+              transition={{ type: "spring", stiffness: 500, damping: 32 }}
+              className="absolute right-0 top-full z-50 mt-1.5 min-w-[130px] origin-top-right overflow-hidden rounded-[12px] border border-border bg-surface p-1 shadow-[var(--shadow-pop)]"
+            >
+              {(Object.entries(SORT_LABELS) as [SortBy, string][]).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => { onChange(k); setOpen(false); }}
+                  className={cn(
+                    "flex w-full items-center rounded-[8px] px-3 py-2 text-[13px] transition-colors",
+                    value === k
+                      ? "bg-accent-soft font-semibold text-accent-text"
+                      : "text-ink hover:bg-surface-subtle",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ── Icon button (flat) ────────────────────────────────────── */
+function IconButton({ label, onClick, children }: {
+  label: string; onClick: () => void; children: React.ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <motion.button
+          type="button"
+          aria-label={label}
+          onClick={onClick}
+          whileTap={{ scale: 0.88 }}
+          transition={{ type: "spring", stiffness: 420, damping: 22 }}
+          className="flex h-9 w-9 items-center justify-center text-muted-2 transition-colors duration-[var(--dur-fast)] hover:text-ink"
+        >
+          {children}
+        </motion.button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/* ── List sidebar (slide-in switcher) ──────────────────────── */
+function ListSidebar({ open, lists, activeListId, onClose, onSelect, onNewList, onListSettings }: {
+  open: boolean;
+  lists: WishList[];
+  activeListId: string | null;
+  reduceMotion: boolean;
+  onClose: () => void;
+  onSelect: (id: string) => void;
+  onNewList: () => void;
+  onListSettings: (list: WishList) => void;
+}) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={onClose}
+            className="fixed inset-0 z-40 bg-ink/35"
+          />
+          <motion.aside
+            initial={{ x: -280 }}
+            animate={{ x: 0 }}
+            exit={{ x: -280 }}
+            transition={{ type: "spring", stiffness: 440, damping: 40 }}
+            className="fixed inset-y-0 left-0 z-50 flex h-screen w-[260px] flex-col overflow-hidden border-r border-border bg-surface shadow-[var(--shadow-pop)]"
+          >
+            <div className="flex items-center justify-between px-5 pb-4 pt-5">
+              <h2 className="wordmark text-[22px] leading-none text-accent">Crave</h2>
+              <button type="button" aria-label="Close" onClick={onClose} className="text-muted-2 transition-colors hover:text-ink">
+                <X size={17} />
+              </button>
+            </div>
+
+            <p className="px-5 pb-2 font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted-2">
+              Your lists
+            </p>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2">
+              {lists.map((list) => {
+                const isActive = list.id === activeListId;
+                const icon = OCCASION_ICON_MAP[list.occasion] ?? <Package size={15} />;
+                const oc = occasionColor(list.occasion);
+                return (
+                  <div
+                    key={list.id}
+                    className="group/row relative flex items-center rounded-[11px] transition-colors"
+                    style={isActive ? { backgroundColor: oc.soft } : undefined}
+                  >
+                    {isActive && (
+                      <span
+                        className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full"
+                        style={{ backgroundColor: oc.color }}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onSelect(list.id)}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-transparent"
+                    >
+                      <span className="shrink-0" style={{ color: isActive ? oc.color : undefined }} >
+                        <span className={isActive ? "" : "text-muted-2"}>{icon}</span>
+                      </span>
+                      <span
+                        className={cn("min-w-0 flex-1 truncate text-[13.5px]", isActive ? "font-semibold" : "font-medium text-ink")}
+                        style={isActive ? { color: oc.color } : undefined}
+                      >
+                        {list.name}
+                      </span>
+                    </button>
+                    <div className="relative mr-3 flex h-5 w-5 shrink-0 items-center justify-center">
+                      <span
+                        className="font-mono text-[11px] transition-opacity group-hover/row:opacity-0"
+                        style={isActive ? { color: oc.color, opacity: 0.6 } : { color: "var(--color-muted-2)" }}
+                      >
+                        {list.items.length}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="List options"
+                        onClick={() => onListSettings(list)}
+                        className="absolute inset-0 flex items-center justify-center text-muted-2 opacity-0 transition-opacity hover:text-ink group-hover/row:opacity-100"
+                      >
+                        <Pencil size={13} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="border-t border-border p-3">
+              <Button variant="secondary" size="sm" onClick={onNewList} className="w-full gap-1.5">
+                <Plus size={14} /> New list
+              </Button>
+            </div>
+          </motion.aside>
+        </>
+      )}
+    </AnimatePresence>
   );
 }
 

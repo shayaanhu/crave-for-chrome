@@ -98,7 +98,7 @@ export default defineBackground(() => {
 
   async function saveTabToDefaultList(tabId: number): Promise<void> {
     try {
-      const response = await browser.tabs.sendMessage(tabId, { type: 'EXTRACT_PRODUCT' });
+      const response = await browser.tabs.sendMessage(tabId, { type: 'EXTRACT_PRODUCT_FORCE' });
       if (!response?.success || !response.data?.name) {
         await showBadge(tabId, 'NO');
         return;

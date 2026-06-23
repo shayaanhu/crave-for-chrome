@@ -9,9 +9,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-[image:linear-gradient(180deg,var(--color-accent-hi)_0%,var(--color-accent)_52%,var(--color-accent-lo)_100%)] text-[#EDEBDE] shadow-[var(--shadow-primary)] hover:-translate-y-px hover:brightness-[1.06] hover:shadow-[var(--shadow-primary-hover)] active:translate-y-0 active:brightness-95 active:shadow-[var(--shadow-press)]",
+          "bg-accent text-[#EDEBDE] shadow-[var(--shadow-primary)] hover:bg-accent-hi hover:-translate-y-px hover:shadow-[var(--shadow-primary-hover)] active:translate-y-0 active:scale-[0.98] active:bg-accent-lo",
         secondary:
-          "border border-border bg-[image:linear-gradient(180deg,#FFFFFF_0%,var(--color-surface-subtle)_100%)] text-ink shadow-[var(--shadow-raised)] hover:-translate-y-px hover:border-border-strong hover:shadow-[var(--shadow-raised-hover)] active:translate-y-0 active:shadow-[var(--shadow-press)]",
+          "border border-border-strong bg-surface text-ink shadow-[0_1px_3px_rgba(27,23,22,0.08),inset_0_1px_0_rgba(255,255,255,0.7)] hover:border-accent/30 hover:text-accent hover:-translate-y-px hover:shadow-[0_3px_8px_rgba(27,23,22,0.10)] active:translate-y-0 active:scale-[0.98] active:shadow-none",
         ghost:
           "bg-transparent text-muted hover:bg-surface-muted hover:text-ink active:scale-[0.97]",
         danger:
